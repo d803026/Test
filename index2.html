@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>森之谷啟蒙學院 | 遇見自然、感官與自發性成長的奢華幼兒教育</title>
+    <!-- Tailwind CSS (Play CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- GSAP & ScrollTrigger (For advanced smooth animations) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <!-- Iconify-Icon -->
+    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    
+    <!-- Google Fonts: Playfair Display (Alternative Elegant Serif) & Plus Jakarta Sans / Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Noto Sans TC', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'serif'],
+                    },
+                    colors: {
+                        forest: {
+                            dark: '#1C352D',      // 深森綠
+                            base: '#2C5E43',      // 森林綠
+                            sage: '#8AA382',      // 鼠尾草綠
+                            sand: '#F7F4EB',      // 暖沙色
+                            clay: '#D4A373',      // 溫暖黏土橘
+                            cream: '#FCFBF7',     // 奶油白
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+            background-color: #F7F4EB;
+            color: #1C352D;
+            overflow-x: hidden;
+        }
+
+        /* 全域高級有機噪點紋理 (Global Grain) */
+        .grain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            content: "";
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 9999;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* 氣泡感自訂游標 */
+        .custom-cursor {
+            width: 8px;
+            height: 8px;
+            background-color: #2C5E43;
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10000;
+            transition: width 0.2s, height 0.2s;
+        }
+
+        .custom-cursor-follower {
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid rgba(44, 94, 67, 0.3);
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9998;
+            transition: transform 0.12s ease-out;
+        }
+
+        /* 空間參考細格線 */
+        .grid-line {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, rgba(44,94,67,0) 0%, rgba(44,94,67,0.03) 50%, rgba(44,94,67,0) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* 磨砂玻璃 / 暖調柔光面板 (Warm Glassmorphism) */
+        .glass-panel {
+            background: rgba(252, 251, 247, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(44, 94, 67, 0.08);
+        }
+
+        /* 陽光溫暖光暈效果 */
+        .sunshine-container {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sunshine-glow {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(212, 163, 115, 0.12) 0%, rgba(247, 244, 235, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
+
+        /* 隱藏滾動條 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F4EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D5CEBC;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2C5E43;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-forest-base/20 selection:text-forest-dark">
+
+    <!-- 全域雜訊與客製游標 -->
+    <div class="grain-overlay"></div>
+    <div id="cursor" class="custom-cursor hidden md:block"></div>
+    <div id="cursor-follower" class="custom-cursor-follower hidden md:block"></div>
+
+    <!-- 空間精緻網格線 -->
+    <div class="grid-line" style="left: 12.5%;"></div>
+    <div class="grid-line" style="left: 37.5%;"></div>
+    <div class="grid-line" style="left: 62.5%;"></div>
+    <div class="grid-line" style="left: 87.5%;"></div>
+
+    <!-- 高級暖調毛玻璃導覽列 -->
+    <header class="fixed top-0 left-0 w-full z-50 glass-panel border-b border-forest-base/5 px-6 lg:px-16 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <span class="font-serif text-2xl tracking-[0.1em] font-semibold text-forest-dark">FOREST VALLEY</span>
+            <span class="text-[9px] px-2.5 py-0.5 rounded-full border border-forest-base/20 font-mono tracking-widest uppercase text-forest-base bg-forest-base/5">ACADEMY</span>
+        </div>
+        
+        <!-- 導覽連結 -->
+        <nav class="hidden lg:flex items-center gap-10 text-xs tracking-widest uppercase text-stone-600 font-medium">
+            <a href="#philosophy" class="hover:text-forest-base transition-colors duration-300">教育美學</a>
+            <a href="#curriculum" class="hover:text-forest-base transition-colors duration-300">感官課程</a>
+            <a href="#calculator" class="hover:text-forest-base transition-colors duration-300">時光探索配置</a>
+            <a href="#faq" class="hover:text-forest-base transition-colors duration-300">家長問答</a>
+        </nav>
+
+        <div class="flex items-center gap-4">
+            <a href="#reservation" class="magnetic-button relative group inline-flex items-center gap-2 overflow-hidden rounded-full bg-forest-base px-6 py-3 text-xs font-semibold uppercase tracking-wider text-forest-sand transition-all duration-300 hover:bg-forest-dark">
+                <span>預約入園體驗</span>
+                <iconify-icon icon="solar:arrow-right-up-linear" class="text-sm transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"></iconify-icon>
+            </a>
+        </div>
+    </header>
+
+    <!-- 電影級主視覺區 (Hero Section) -->
+    <section class="relative min-h-screen flex items-center justify-center pt-24 overflow-hidden sunshine-container" id="hero">
+        <!-- 陽光追隨光暈 -->
+        <div class="sunshine-glow" id="sunshine-glow"></div>
+        
+        <div class="container mx-auto px-6 lg:px-16 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full min-h-[85vh]">
+            <!-- 左側極致文案 -->
+            <div class="lg:col-span-7 space-y-8 text-left pointer-events-none">
+                <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded-full border border-forest-base/10 bg-forest-base/5 backdrop-blur-md text-[11px] font-mono tracking-widest uppercase text-forest-base">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-forest-sage opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-forest-base"></span>
+                    </span>
+                    2026 學年度限量名額開放中
+                </div>
+                
+                <h1 class="text-4xl md:text-6xl xl:text-7xl font-serif font-light tracking-tight leading-[1.1] text-forest-dark">
+                    讓生命如森林般<br>
+                    <span class="italic text-forest-clay">自發且豐盛地</span> 舒展
+                </h1>
+                
+                <p class="text-sm md:text-base text-stone-600 font-light max-w-xl leading-relaxed">
+                    我們在充滿陽光與泥土香氣的微氣候山谷中，實踐 Reggio Emilia 與森林教育。拒絕被標準化框架拘束，我們陪伴孩子在光影、藝術、泥土與百種語言中，構築一生的心智基礎。
+                </p>
+
+                <!-- 雙重高級微交互按鈕 -->
+                <div class="pt-4 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center pointer-events-auto">
+                    <a href="#calculator" class="magnetic-button group relative px-8 py-4 bg-forest-base text-forest-sand font-semibold text-xs tracking-wider uppercase rounded-xl transition-all duration-300 hover:scale-[1.02] hover:bg-forest-dark shadow-xl shadow-forest-base/10 flex items-center justify-center gap-3">
+                        <span>探索孩子的探索日程</span>
+                        <iconify-icon icon="solar:widget-3-linear" class="text-lg transition-transform group-hover:rotate-45"></iconify-icon>
+                    </a>
+                    <a href="#philosophy" class="px-8 py-4 border border-forest-base/15 rounded-xl text-center text-xs tracking-wider uppercase text-forest-base hover:bg-forest-base/5 transition-all duration-300">
+                        探究教育哲學
+                    </a>
+                </div>
+            </div>
+
+            <!-- 右側情境大圖 -->
+            <div class="lg:col-span-5 relative flex flex-col justify-end h-full py-10">
+                <div class="relative w-full aspect-[4/5] rounded-3xl overflow-hidden border border-forest-base/10 shadow-2xl group">
+                    <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=1200&auto=format&fit=crop" 
+                         alt="Forest School Kids Playing with Natural Wood" 
+                         class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-t from-forest-dark/70 via-transparent to-transparent"></div>
+                    
+                    <!-- 漂浮裝飾：大自然元素標籤 -->
+                    <div class="absolute bottom-6 left-6 right-6 glass-panel p-5 rounded-2xl border border-white/10 text-left">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <iconify-icon icon="solar:plain-linear" class="text-lg text-forest-clay"></iconify-icon>
+                            <span class="text-xs font-bold tracking-wider text-forest-dark uppercase">自然本位感官場域</span>
+                        </div>
+                        <p class="text-[11px] text-stone-600 leading-relaxed font-light">
+                            1,200 坪生態林地、全實木無毒有機建材，讓日常呼吸與自然完美共鳴。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 教育美學 (Philosophy Section) -->
+    <section class="py-32 relative z-10 container mx-auto px-6 lg:px-16" id="philosophy">
+        <div class="text-center max-w-3xl mx-auto mb-24 space-y-4">
+            <span class="text-xs uppercase tracking-[0.4em] text-forest-clay font-semibold block">EDUCATIONAL PHILOSOPHY</span>
+            <h2 class="text-3xl md:text-5xl font-serif text-forest-dark">以孩子的百種語言為軸心</h2>
+            <p class="text-stone-600 font-light text-sm md:text-base">我們摒棄機械式的灌輸，透過環境作為「第三位老師」，驅使孩子生來就擁有的無窮好奇心與創造力。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- 哲學 1 -->
+            <div class="glass-panel p-8 md:p-10 rounded-2xl border border-forest-base/5 transition-all duration-500 group relative overflow-hidden hover:border-forest-clay/30">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-forest-clay opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="w-12 h-12 rounded-xl bg-forest-sand flex items-center justify-center text-forest-base mb-8 border border-forest-base/10 group-hover:bg-forest-base group-hover:text-forest-sand transition-all duration-300">
+                    <iconify-icon icon="solar:star-fall-minimalistic-linear" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-xl font-medium mb-4 text-forest-dark font-serif">瑞吉歐方案探索系統</h3>
+                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-light">
+                    引導孩子自主設定研究專題，不論是林間的落葉、毛毛蟲的蛻變，皆在探究與光影桌、黏土微雕中化作思維羽翼。
+                </p>
+            </div>
+            <!-- 哲學 2 -->
+            <div class="glass-panel p-8 md:p-10 rounded-2xl border border-forest-base/5 transition-all duration-500 group relative overflow-hidden hover:border-forest-clay/30">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-forest-clay opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="w-12 h-12 rounded-xl bg-forest-sand flex items-center justify-center text-forest-base mb-8 border border-forest-base/10 group-hover:bg-forest-base group-hover:text-forest-sand transition-all duration-300">
+                    <iconify-icon icon="solar:compass-big-linear" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-xl font-medium mb-4 text-forest-dark font-serif">每日沉浸式森林探索</h3>
+                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-light">
+                    風雨無阻的戶外微氣候散步。在攀爬、挖土、觀察菌菇中建立絕佳的本體覺、平衡覺，孕育堅韌與對大地的共情心。
+                </p>
+            </div>
+            <!-- 哲學 3 -->
+            <div class="glass-panel p-8 md:p-10 rounded-2xl border border-forest-base/5 transition-all duration-500 group relative overflow-hidden hover:border-forest-clay/30">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-forest-clay opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="w-12 h-12 rounded-xl bg-forest-sand flex items-center justify-center text-forest-base mb-8 border border-forest-base/10 group-hover:bg-forest-base group-hover:text-forest-sand transition-all duration-300">
+                    <iconify-icon icon="solar:music-library-linear" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-xl font-medium mb-4 text-forest-dark font-serif">奧福音樂與美感陶冶</h3>
+                <p class="text-stone-600 text-xs md:text-sm leading-relaxed font-light">
+                    將樂音結合戲劇、身體律動與即興創作。每一枚自然樂器、每一次歌唱與彩繪，皆是跨越感官疆界的靈性體驗。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 經典課程/生活切片 (Curriculum Showcase) -->
+    <section class="py-24 bg-forest-base/5 border-y border-forest-base/5 relative z-10" id="curriculum">
+        <div class="container mx-auto px-6 lg:px-16">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-20 gap-6">
+                <div>
+                    <span class="text-xs uppercase tracking-[0.4em] text-forest-clay font-semibold block mb-2">CURATED COURSES</span>
+                    <h2 class="text-3xl md:text-5xl font-serif text-forest-dark">在日常中親炙極致美學</h2>
+                </div>
+                <p class="text-stone-600 font-light max-w-md text-xs md:text-sm leading-relaxed">
+                    我們提供優雅且具深度的感官啟蒙。以下展示每日核心板塊，每位孩子皆擁有為其量身定製的學習檔案。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                <!-- 課程 1 -->
+                <div class="curriculum-card glass-panel p-6 rounded-3xl group flex flex-col justify-between transition-all duration-500 hover:border-forest-clay/20">
+                    <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-6 border border-forest-base/10">
+                        <img src="https://images.unsplash.com/photo-1587554801471-37976a256db0?q=80&w=1200&auto=format&fit=crop" 
+                             alt="Child painting in warm sensory room" 
+                             class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105">
+                        <div class="absolute inset-0 bg-gradient-to-t from-forest-dark/80 via-transparent to-transparent"></div>
+                        <span class="absolute top-4 right-4 bg-forest-dark/80 backdrop-blur-md text-forest-sand text-[10px] px-3.5 py-1.5 rounded-full border border-white/10 tracking-widest uppercase font-semibold">感官與創客</span>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-serif text-forest-dark mb-2 group-hover:text-forest-clay transition-colors">THE ATELIER | 藝術光影工作坊</h3>
+                        <p class="text-stone-600 text-xs md:text-sm font-light leading-relaxed">
+                            引進高品質天然礦物顏料、回收有機媒材及背光探索板。讓孩子自由操弄光、色彩與影子，進行天馬行空的視覺對話。
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-forest-base/5 flex justify-between items-center">
+                        <div>
+                            <span class="block text-[10px] text-stone-500 uppercase tracking-widest">指導師資</span>
+                            <span class="text-xs font-mono text-forest-clay font-bold">美學大師 & 心理師雙重引導</span>
+                        </div>
+                        <button onclick="showToast('正在預載藝術工作坊配置與課程日誌...')" class="magnetic-button px-5 py-2.5 bg-forest-base/10 hover:bg-forest-base text-forest-base hover:text-forest-sand text-xs font-semibold tracking-wider uppercase rounded-xl transition-all duration-300">
+                            索取課表
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 課程 2 -->
+                <div class="curriculum-card glass-panel p-6 rounded-3xl group flex flex-col justify-between transition-all duration-500 hover:border-forest-clay/20 lg:translate-y-12">
+                    <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-6 border border-forest-base/10">
+                        <img src="https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?q=80&w=1200&auto=format&fit=crop" 
+                             alt="Children building structures together" 
+                             class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105">
+                        <div class="absolute inset-0 bg-gradient-to-t from-forest-dark/80 via-transparent to-transparent"></div>
+                        <span class="absolute top-4 right-4 bg-forest-dark/80 backdrop-blur-md text-forest-sand text-[10px] px-3.5 py-1.5 rounded-full border border-white/10 tracking-widest uppercase font-semibold">數理與邏輯</span>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-serif text-forest-dark mb-2 group-hover:text-forest-clay transition-colors">THE CONSTRUCT | 自然建構與空間幾何</h3>
+                        <p class="text-stone-600 text-xs md:text-sm font-light leading-relaxed">
+                            運用全實木巨型積木、幾何透光磁力板、自然黏土。從堆疊、跨距架設到非對稱平衡，啟發三維思維與同儕共創協商。
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-forest-base/5 flex justify-between items-center">
+                        <div>
+                            <span class="block text-[10px] text-stone-500 uppercase tracking-widest">課程特色</span>
+                            <span class="text-xs font-mono text-forest-clay font-bold">非對稱幾何探索與專利木作</span>
+                        </div>
+                        <button onclick="showToast('正在載入自然建構空間展示影片...')" class="magnetic-button px-5 py-2.5 bg-forest-base/10 hover:bg-forest-base text-forest-base hover:text-forest-sand text-xs font-semibold tracking-wider uppercase rounded-xl transition-all duration-300">
+                            立即預約觀課
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 時光探索配置器 (Tuition Customizer Section) -->
+    <section class="py-32 relative z-10" id="calculator">
+        <div class="container mx-auto px-6 lg:px-16">
+            <div class="text-center max-w-2xl mx-auto mb-20 space-y-4">
+                <span class="text-xs uppercase tracking-[0.4em] text-forest-clay font-semibold block">CURRICULUM CONFIGURATOR</span>
+                <h2 class="text-3xl md:text-5xl font-serif text-forest-dark">時光探索・日程定制</h2>
+                <p class="text-stone-600 font-light text-sm md:text-base">自由調配孩子專屬的啟蒙時間比例與特色模組，即時預估學習費用與合約結構。</p>
+            </div>
+
+            <!-- 計算器主體結構 -->
+            <div class="max-w-5xl mx-auto glass-panel rounded-3xl p-8 lg:p-12 border border-forest-base/10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- 選擇控制面板 -->
+                <div class="lg:col-span-7 space-y-8">
+                    <!-- 1. 托育方案/時段選擇 -->
+                    <div class="space-y-3">
+                        <label class="block text-xs uppercase tracking-widest text-stone-500 font-semibold">托育時段模組 (Care Hours)</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button onclick="selectCareType('half', 0, '半日晨光探索組')" id="btn-care-half" class="care-btn px-4 py-3 border border-forest-base/10 rounded-xl text-center transition-all bg-forest-base/5 text-forest-base font-medium">
+                                <span class="block text-xs font-bold">半日晨光</span>
+                                <span class="text-[9px] text-stone-500">+NT$ 0</span>
+                            </button>
+                            <button onclick="selectCareType('full', 12000, '全日森林精緻班')" id="btn-care-full" class="care-btn px-4 py-3 border border-forest-base/10 rounded-xl text-center transition-all text-stone-500">
+                                <span class="block text-xs font-bold">全日精緻</span>
+                                <span class="text-[9px] text-stone-500">+1.2萬</span>
+                            </button>
+                            <button onclick="selectCareType('extend', 20000, '全日雙語星光專案')" id="btn-care-extend" class="care-btn px-4 py-3 border border-forest-base/10 rounded-xl text-center transition-all text-stone-500">
+                                <span class="block text-xs font-bold">雙語星光</span>
+                                <span class="text-[9px] text-stone-500">+2.0萬</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. 特色課程追加 -->
+                    <div class="space-y-3">
+                        <label class="block text-xs uppercase tracking-widest text-stone-500 font-semibold">加選特色探索學堂 (Special Complications)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button onclick="toggleFeature('feat-forest', 8000, '瑞吉歐森林探索')" id="btn-feat-forest" class="feature-btn flex justify-between items-center px-4 py-3 border border-forest-base/10 rounded-xl text-left transition-all text-stone-500 hover:border-forest-base/40">
+                                <div>
+                                    <span class="block text-xs font-semibold">瑞吉歐森林探索</span>
+                                    <span class="text-[9px] text-stone-500">週五專車森林課</span>
+                                </div>
+                                <span class="text-xs font-mono text-forest-clay font-bold">+NT$ 8,000</span>
+                            </button>
+                            <button onclick="toggleFeature('feat-music', 6000, '奧福美感音樂')" id="btn-feat-music" class="feature-btn flex justify-between items-center px-4 py-3 border border-forest-base/10 rounded-xl text-left transition-all text-stone-500 hover:border-forest-base/40">
+                                <div>
+                                    <span class="block text-xs font-semibold">奧福美感音樂</span>
+                                    <span class="text-[9px] text-stone-500">音樂與肢體即興</span>
+                                </div>
+                                <span class="text-xs font-mono text-forest-clay font-bold">+NT$ 6,000</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. 感官材料費預算（滑桿） -->
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <label class="text-xs uppercase tracking-widest text-stone-500 font-semibold">每月精緻感官耗材/有機膳食規格</label>
+                            <span id="sensory-budget-label" class="text-xs font-mono text-forest-clay font-bold">精緻無機膳食 / 耗材</span>
+                        </div>
+                        <input id="sensory-slider" type="range" min="3000" max="15000" value="6000" step="1500" oninput="updateSensoryBudget()" class="w-full accent-forest-base h-1 bg-forest-base/10 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-[9px] font-mono text-stone-400">
+                            <span>基礎規格 (NT$ 3k)</span>
+                            <span>頂奢有機膳食 + 全進口黏土 (NT$ 15k)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 預算統計面板與行動 -->
+                <div class="lg:col-span-5 p-6 rounded-2xl bg-forest-sand/60 border border-forest-base/10 text-center space-y-6">
+                    <div>
+                        <span class="text-xs uppercase text-stone-500 tracking-widest">探索計劃預算細項</span>
+                        <div class="mt-4 space-y-2 text-xs text-stone-600 text-left">
+                            <div class="flex justify-between">
+                                <span>基礎學期學費(月折算)</span>
+                                <span class="font-mono text-forest-dark font-bold">NT$ 22,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>時段：<span id="label-care" class="text-forest-clay font-medium">半日晨光探索組</span></span>
+                                <span id="val-care" class="font-mono text-forest-dark">NT$ 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>學堂加選</span>
+                                <span id="val-features" class="font-mono text-forest-dark">NT$ 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>膳食與耗材</span>
+                                <span id="val-sensory" class="font-mono text-forest-dark">NT$ 6,000</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-6 border-t border-forest-base/10">
+                        <span class="text-[10px] uppercase text-stone-500 tracking-wider block mb-1">每月預估學習費用</span>
+                        <div class="flex items-baseline justify-center gap-1">
+                            <span class="text-xs text-stone-400">NT$</span>
+                            <span id="total-price" class="text-3xl md:text-4xl font-mono font-bold text-forest-clay">28,000</span>
+                        </div>
+                    </div>
+
+                    <button onclick="handlePreorder()" class="magnetic-button w-full py-4 rounded-xl bg-forest-base hover:bg-forest-dark text-forest-sand font-semibold text-xs tracking-wider uppercase transition-all duration-300 shadow-xl shadow-forest-base/10">
+                        鎖定探索日程預約面談
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 精密教育理念與防護問答 (FAQ Accordion Section) -->
+    <section class="py-24 relative z-10" id="faq">
+        <div class="container mx-auto px-6 lg:px-16 max-w-4xl">
+            <div class="text-center mb-16 space-y-4">
+                <span class="text-xs uppercase tracking-[0.4em] text-forest-clay font-semibold block">FAQ & POLICIES</span>
+                <h2 class="text-3xl md:text-5xl font-serif text-forest-dark">細微之處・全然安心</h2>
+                <p class="text-stone-600 font-light">解答關於自然探索安全、精緻照護比與美感教育等關鍵提問。</p>
+            </div>
+
+            <!-- 手風琴問答列表 -->
+            <div class="space-y-4">
+                <!-- 項目 1 -->
+                <div class="glass-panel rounded-2xl overflow-hidden border border-forest-base/5 transition-colors">
+                    <button onclick="toggleAccordion(1)" class="w-full px-6 py-5 text-left flex justify-between items-center text-forest-dark font-semibold text-sm md:text-base">
+                        <span>關於戶外森林課的安全防護與環境安全</span>
+                        <iconify-icon id="accordion-icon-1" icon="solar:alt-arrow-down-linear" class="text-stone-500 text-lg transition-transform duration-300"></iconify-icon>
+                    </button>
+                    <div id="accordion-ans-1" class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out bg-forest-base/5">
+                        <div class="p-6 text-stone-600 font-light text-xs md:text-sm leading-relaxed">
+                            學院秉持安全至上的戶外探索防護。每次林間課皆維持「超低照護比 1:5」，由經驗豐富的森林引導師與專職護理人員隨行，並對校園與探索林區進行全天然無化學殘留防蚊工程，讓探索在大自然中溫柔而周密。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 項目 2 -->
+                <div class="glass-panel rounded-2xl overflow-hidden border border-forest-base/5 transition-colors">
+                    <button onclick="toggleAccordion(2)" class="w-full px-6 py-5 text-left flex justify-between items-center text-forest-dark font-semibold text-sm md:text-base">
+                        <span>飲食與餐點的來源及認證規格？</span>
+                        <iconify-icon id="accordion-icon-2" icon="solar:alt-arrow-down-linear" class="text-stone-500 text-lg transition-transform duration-300"></iconify-icon>
+                    </button>
+                    <div id="accordion-ans-2" class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out bg-forest-base/5">
+                        <div class="p-6 text-stone-600 font-light text-xs md:text-sm leading-relaxed">
+                            我們擁有專屬獨立餐點廚房，每日膳食由專業幼兒營養師調配，完全杜絕加工食品。100% 採用產銷履歷有機鮮奶、履歷契作無毒蔬菜與有機肉品，為孩子的腦部與骨骼發育提供最極致天然的守護。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 項目 3 -->
+                <div class="glass-panel rounded-2xl overflow-hidden border border-forest-base/5 transition-colors">
+                    <button onclick="toggleAccordion(3)" class="w-full px-6 py-5 text-left flex justify-between items-center text-forest-dark font-semibold text-sm md:text-base">
+                        <span>學期中有哪些專屬家長的美學共學活動？</span>
+                        <iconify-icon id="accordion-icon-3" icon="solar:alt-arrow-down-linear" class="text-stone-500 text-lg transition-transform duration-300"></iconify-icon>
+                    </button>
+                    <div id="accordion-ans-3" class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out bg-forest-base/5">
+                        <div class="p-6 text-stone-600 font-light text-xs md:text-sm leading-relaxed">
+                            我們將家長視為重要的教育合夥人。每學期提供一對一學習成果檔案策展、親職沙龍講堂，以及手感黏土、光雕美學親子共玩。我們陪伴您一起享受看見孩子思維舒展的靈性喜悅。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 奢華幼兒教育聯盟/國際幼兒教育標章 -->
+    <section class="py-16 bg-forest-base/5 border-y border-forest-base/5 relative z-10">
+        <div class="container mx-auto px-6 lg:px-16 text-center">
+            <span class="text-[10px] tracking-[0.4em] text-stone-500 uppercase font-semibold block mb-8">國際前沿幼兒教育學術與美學研究聯盟</span>
+            <div class="flex flex-wrap justify-center items-center gap-12 lg:gap-24 opacity-40 grayscale contrast-125">
+                <div class="flex items-center gap-2 text-forest-dark text-xs font-semibold tracking-widest">
+                    <iconify-icon icon="solar:globus-linear" class="text-xl"></iconify-icon> REGGIO EMILIA INSPIRED
+                </div>
+                <div class="flex items-center gap-2 text-forest-dark text-xs font-semibold tracking-widest">
+                    <iconify-icon icon="solar:diploma-verified-linear" class="text-2xl"></iconify-icon> FOREST SCHOOL ASSOC
+                </div>
+                <div class="flex items-center gap-2 text-forest-dark text-xs font-semibold tracking-widest">
+                    <iconify-icon icon="solar:hearts-linear" class="text-2xl"></iconify-icon> ORFF SHULWERK COOP
+                </div>
+                <div class="flex items-center gap-2 text-forest-dark text-xs font-semibold tracking-widest">
+                    <iconify-icon icon="solar:palette-round-linear" class="text-xl"></iconify-icon> SENSORY ART INT
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 高雅入園親身體驗預約表單 -->
+    <section class="py-32 relative z-10 container mx-auto px-6 lg:px-16 max-w-4xl" id="reservation">
+        <div class="glass-panel rounded-3xl p-8 lg:p-12 border border-forest-base/10 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-forest-clay/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="text-center max-w-2xl mx-auto mb-10 space-y-4">
+                <h2 class="text-2xl md:text-4xl font-serif font-light text-forest-dark">與引導師開啟深度共鳴</h2>
+                <p class="text-stone-600 font-light text-sm">親身體會光影與草木圍繞的感官環境。我們將於 24 小時內與您聯繫，籌備專屬的一對一校園探索體驗。</p>
+            </div>
+
+            <form id="preorder-form" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-stone-500 uppercase tracking-widest mb-2">貴賓尊稱</label>
+                        <input type="text" id="form-name" required placeholder="例如：林女士" class="w-full bg-forest-sand/50 border border-forest-base/10 focus:border-forest-clay focus:ring-1 focus:ring-forest-clay rounded-xl px-4 py-3 text-forest-dark text-sm outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-stone-500 uppercase tracking-widest mb-2">聯繫電話</label>
+                        <input type="tel" id="form-phone" required placeholder="0912-345-678" class="w-full bg-forest-sand/50 border border-forest-base/10 focus:border-forest-clay focus:ring-1 focus:ring-forest-clay rounded-xl px-4 py-3 text-forest-dark text-sm outline-none transition-all">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-stone-500 uppercase tracking-widest mb-2">寶貝的出生年月</label>
+                    <input type="month" id="form-birthday" required class="w-full bg-forest-sand/50 border border-forest-base/10 focus:border-forest-clay focus:ring-1 focus:ring-forest-clay rounded-xl px-4 py-3 text-forest-dark text-sm outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-stone-500 uppercase tracking-widest mb-2">您最重視的教育理念 (複選)</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+                        <label class="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                            <input type="checkbox" name="interest" value="nature" class="rounded accent-forest-base"> 自然與體能鍛鍊
+                        </label>
+                        <label class="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                            <input type="checkbox" name="interest" value="art" class="rounded accent-forest-base"> 感官與原創藝術
+                        </label>
+                        <label class="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                            <input type="checkbox" name="interest" value="bilingual" class="rounded accent-forest-base"> 雙語多文化理解
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-stone-500 uppercase tracking-widest mb-2">寶貝目前的探索狀態或特殊照護備註 (選填)</label>
+                    <textarea id="form-note" rows="3" placeholder="例如：孩子對繪本極有熱忱、適應新環境稍慢，希望了解引導方式..." class="w-full bg-forest-sand/50 border border-forest-base/10 focus:border-forest-clay focus:ring-1 focus:ring-forest-clay rounded-xl px-4 py-3 text-forest-dark text-sm outline-none transition-all resize-none"></textarea>
+                </div>
+
+                <div class="flex justify-center pt-4">
+                    <button type="submit" class="magnetic-button px-10 py-4 bg-forest-base hover:bg-forest-dark text-forest-sand font-semibold text-xs tracking-widest uppercase rounded-xl transition-all duration-300 shadow-xl">
+                        送出預約鑑賞申請
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer class="bg-forest-dark py-16 relative z-10 border-t border-forest-base/10 text-forest-sand">
+        <div class="container mx-auto px-6 lg:px-16 grid grid-cols-1 md:grid-cols-4 gap-12">
+            <div class="space-y-4 md:col-span-2">
+                <span class="text-2xl font-serif tracking-[0.15em] font-semibold">FOREST VALLEY</span>
+                <p class="text-forest-sage text-xs font-light max-w-sm leading-relaxed">
+                    在草木生長的氣息中，為孩子打造一首自發探索與美感的敘事詩。陪伴與觀察，是我們最誠摯的堅持。
+                </p>
+            </div>
+            <div>
+                <h4 class="text-white text-xs font-semibold tracking-widest uppercase mb-4">探索通道</h4>
+                <ul class="space-y-2 text-forest-sage text-xs font-light">
+                    <li><a href="#philosophy" class="hover:text-forest-clay transition-colors">教育哲學</a></li>
+                    <li><a href="#curriculum" class="hover:text-forest-clay transition-colors">感官課程</a></li>
+                    <li><a href="#calculator" class="hover:text-forest-clay transition-colors">時光探索日程</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white text-xs font-semibold tracking-widest uppercase mb-4">森林沙龍</h4>
+                <ul class="space-y-2 text-forest-sage text-xs font-light">
+                    <li>陽光谷生態園區第一校園</li>
+                    <li>admission@forestvalley.edu.tw</li>
+                    <li>02-2777-XXXX</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="container mx-auto px-6 lg:px-16 mt-16 pt-8 border-t border-forest-base/10 flex flex-col sm:flex-row justify-between items-center text-xs text-forest-sage gap-4">
+            <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Forest Campus: Connected with Nature</span>
+            </div>
+            <p>&copy; 2026 FOREST VALLEY ACADEMY. All Rights Reserved.</p>
+            <div class="flex gap-6">
+                <a href="#" class="hover:text-white"><iconify-icon icon="ri:instagram-line" class="text-lg"></iconify-icon></a>
+                <a href="#" class="hover:text-white"><iconify-icon icon="ri:facebook-box-line" class="text-lg"></iconify-icon></a>
+                <a href="#" class="hover:text-white"><iconify-icon icon="ri:pinterest-line" class="text-lg"></iconify-icon></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast 提示容器 -->
+    <div id="toast-container" class="fixed bottom-8 right-8 z-50 pointer-events-none flex flex-col gap-3"></div>
+
+    <!-- 腳本邏輯區 -->
+    <script>
+        // 1. 高級滑鼠氣泡游標追蹤與動態
+        const cursor = document.getElementById('cursor');
+        const follower = document.getElementById('cursor-follower');
+        
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.05 });
+            gsap.to(follower, { x: e.clientX, y: e.clientY, duration: 0.15 });
+        });
+
+        // 游標與介面元素的互動效果
+        document.querySelectorAll('.magnetic-button, a, button, input, select, textarea, label').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                follower.style.transform = 'translate(-50%, -50%) scale(1.4)';
+                follower.style.borderColor = '#D4A373'; // 切換至溫暖泥土橘
+            });
+            el.addEventListener('mouseleave', () => {
+                follower.style.transform = 'translate(-50%, -50%) scale(1)';
+                follower.style.borderColor = 'rgba(44, 94, 67, 0.3)';
+            });
+            
+            // 磁吸微物理交互
+            if (el.classList.contains('magnetic-button')) {
+                el.addEventListener('mousemove', (e) => {
+                    const rect = el.getBoundingClientRect();
+                    const x = e.clientX - rect.left - rect.width / 2;
+                    const y = e.clientY - rect.top - rect.height / 2;
+                    gsap.to(el, { x: x * 0.25, y: y * 0.25, duration: 0.3, ease: 'power2.out' });
+                });
+                el.addEventListener('mouseleave', () => {
+                    gsap.to(el, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' });
+                });
+            }
+        });
+
+        // 2. 陽光跟隨溫暖光暈
+        const sunshineContainer = document.querySelector('.sunshine-container');
+        const sunGlow = document.getElementById('sunshine-glow');
+
+        sunshineContainer.addEventListener('mousemove', (e) => {
+            const rect = sunshineContainer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            gsap.to(sunGlow, {
+                left: x,
+                top: y,
+                duration: 0.6,
+                ease: 'power2.out'
+            });
+        });
+
+        // 3. 時光探索配置器 (Tuition Configurator)
+        let configBase = 22000;
+        let configCarePrice = 0;
+        let configFeaturesPrice = 0;
+        let configSensoryPrice = 6000;
+        const activeFeatures = new Set();
+
+        function selectCareType(type, price, name) {
+            // 切換按鈕高亮樣式
+            document.querySelectorAll('.care-btn').forEach(btn => {
+                btn.classList.remove('bg-forest-base/5', 'text-forest-base', 'font-medium');
+                btn.classList.add('text-stone-500');
+            });
+            const activeBtn = document.getElementById(`btn-care-${type}`);
+            activeBtn.classList.add('bg-forest-base/5', 'text-forest-base', 'font-medium');
+            activeBtn.classList.remove('text-stone-500');
+
+            // 變更數值與文字
+            configCarePrice = price;
+            document.getElementById('label-care').innerText = name;
+            document.getElementById('val-care').innerText = price === 0 ? 'NT$ 0' : `NT$ ${price.toLocaleString()}`;
+            
+            calculateTotal();
+            showToast(`已切換時段方案：${name}`);
+        }
+
+        function toggleFeature(id, price, name) {
+            const btn = document.getElementById(`btn-${id}`);
+            if (activeFeatures.has(id)) {
+                activeFeatures.delete(id);
+                btn.classList.remove('bg-forest-base/10', 'border-forest-base', 'text-forest-base');
+                btn.classList.add('text-stone-500');
+                configFeaturesPrice -= price;
+                showToast(`已移除特色探索學堂：${name}`);
+            } else {
+                activeFeatures.add(id);
+                btn.classList.add('bg-forest-base/10', 'border-forest-base', 'text-forest-base');
+                btn.classList.remove('text-stone-500');
+                configFeaturesPrice += price;
+                showToast(`已加選特色探索學堂：${name}`);
+            }
+
+            document.getElementById('val-features').innerText = configFeaturesPrice === 0 ? 'NT$ 0' : `NT$ ${configFeaturesPrice.toLocaleString()}`;
+            calculateTotal();
+        }
+
+        function updateSensoryBudget() {
+            const budget = parseInt(document.getElementById('sensory-slider').value);
+            configSensoryPrice = budget;
+
+            let labelText = "精緻無機膳食 / 耗材";
+            if (budget <= 4500) labelText = "基礎全履歷優選規格";
+            else if (budget > 4500 && budget <= 9000) labelText = "每日全有機無毒營養補給";
+            else labelText = "頂奢全有機認證膳食 + 全進口天然黏土耗材";
+
+            document.getElementById('sensory-budget-label').innerText = labelText;
+            document.getElementById('val-sensory').innerText = `NT$ ${budget.toLocaleString()}`;
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            const total = configBase + configCarePrice + configFeaturesPrice + configSensoryPrice;
+            
+            // GSAP 滾動數字緩動 (帶來極致高檔平滑體驗)
+            const currentObj = { val: parseInt(document.getElementById('total-price').innerText.replace(/,/g, '')) };
+            gsap.to(currentObj, {
+                val: total,
+                duration: 0.5,
+                ease: 'power2.out',
+                onUpdate: () => {
+                    document.getElementById('total-price').innerText = Math.round(currentObj.val).toLocaleString();
+                }
+            });
+        }
+
+        function handlePreorder() {
+            showToast('正在備妥專屬寶貝的探索配置與日程檔案...');
+            setTimeout(() => {
+                document.getElementById('reservation').scrollIntoView({ behavior: 'smooth' });
+                showToast('請於下方表單留下貴賓名錄，我們將在體驗會中為您解說。');
+            }, 800);
+        }
+
+        // 4. 手風琴問答折疊與旋轉 (FAQ Accordion)
+        function toggleAccordion(index) {
+            const ans = document.getElementById(`accordion-ans-${index}`);
+            const icon = document.getElementById(`accordion-icon-${index}`);
+
+            if (ans.style.maxHeight === '0px' || !ans.style.maxHeight) {
+                ans.style.maxHeight = '250px';
+                icon.style.transform = 'rotate(180deg)';
+                icon.style.color = '#D4A373';
+            } else {
+                ans.style.maxHeight = '0px';
+                icon.style.transform = 'rotate(0deg)';
+                icon.style.color = '#78716c';
+            }
+        }
+
+        // 5. 高級預約表單送出
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const name = document.getElementById('form-name').value;
+            showToast(`預約申請成功。尊貴的 ${name} 家長，引導大師將於 24 小時內與您專線對接。`);
+            document.getElementById('preorder-form').reset();
+        }
+
+        // 6. 電影級全域 Toast 提示
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel border-l-4 border-forest-base p-4 rounded-xl text-xs font-semibold text-forest-dark shadow-2xl pointer-events-auto transition-all duration-300 opacity-0 translate-y-4 max-w-sm flex items-center gap-3';
+            toast.innerHTML = `
+                <iconify-icon icon="solar:info-circle-linear" class="text-forest-clay text-lg"></iconify-icon>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-0', 'translate-y-4');
+                toast.classList.add('opacity-100', 'translate-y-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 4000);
+        }
+
+        // 7. 初始化與 GSAP 捲軸視差觸發
+        window.onload = function() {
+            // 載入 GSAP 滾動視差
+            gsap.registerPlugin(ScrollTrigger);
+
+            // 區塊與卡片 Staggered 動態上浮進場
+            gsap.utils.toArray('.curriculum-card, #philosophy .glass-panel, #calculator, #faq').forEach(element => {
+                gsap.from(element, {
+                    scrollTrigger: {
+                        trigger: element,
+                        start: 'top 85%',
+                        toggleActions: 'play none none none'
+                    },
+                    opacity: 0,
+                    y: 50,
+                    duration: 1.0,
+                    ease: 'power3.out'
+                });
+            });
+        }
+    </script>
+</body>
+</html>
